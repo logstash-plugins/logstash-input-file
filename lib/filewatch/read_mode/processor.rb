@@ -29,6 +29,7 @@ module FileWatch module ReadMode
       process_watched(watched_files)
       return if watch.quit?
       process_active(watched_files)
+      process_ignored(watched_files) if @settings.exit_after_read
     end
 
     private
@@ -94,6 +95,22 @@ module FileWatch module ReadMode
           common_detach_when_allread(watched_file)
         end
         # handlers take care of closing and unwatching
+      end
+    end
+
+    # Files in the ignored state (fully read according to the sincedb, or older than `ignore_older`)
+    # are never read, so they would stay in the watched collection forever and
+    # `exit_after_read` would never be satisfied. There is nothing left to do for them,
+    # so drop them from the collection without signalling `reading_completed`, which
+    # would apply `file_completed_action` (e.g. delete) a second time.
+    def process_ignored(watched_files)
+      logger.trace(__method__.to_s)
+      watched_files.each do |watched_file|
+        next unless watched_file.ignored?
+
+        watched_file.unwatch
+        add_deletable_path watched_file.path
+        logger.trace? && logger.trace("ignored file will not be read, removing from collection", :path => watched_file.path)
       end
     end
 
