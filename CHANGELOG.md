@@ -1,3 +1,6 @@
+## 4.4.9
+  - Fix `exit_after_read` never exiting in read mode when all files were already fully read in a previous run (per the sincedb) [#341](https://github.com/logstash-plugins/logstash-input-file/pull/341)
+
 ## 4.4.8
   - Fix create + rename rotation not being detected on Windows, which caused new content to be lost and old content to be re-read [#340](https://github.com/logstash-plugins/logstash-input-file/pull/340)
   - Read content appended to a file before it was rotated instead of dropping it [#340](https://github.com/logstash-plugins/logstash-input-file/pull/340)

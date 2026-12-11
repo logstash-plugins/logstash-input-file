@@ -257,6 +257,31 @@ module FileWatch
     
     end
 
+    context "when exit_after_read is set and all files were already read in a previous run" do
+      let(:opts) { super().merge(:exit_after_read => true) }
+      let(:lines) { [] }
+      let(:observer) { TestObserver.new(lines) }
+
+      def read_to_completion(reading_instance, an_observer)
+        reading_instance.watch_this(watch_dir)
+        Timeout.timeout(5) { reading_instance.subscribe(an_observer) }
+      end
+
+      it "exits without reading the files again" do
+        File.open(file_path, "w") { |file| file.write("line1\nline2\n") }
+        read_to_completion(reading, observer) # first run populates the sincedb
+        expect(listener1.lines).to eq(["line1", "line2"])
+
+        second_lines = []
+        second_observer = TestObserver.new(second_lines)
+        second_reading = ObservingRead.new(opts)
+        expect { read_to_completion(second_reading, second_observer) }.not_to raise_error
+        expect(second_lines).to be_empty
+        # the file was not "completed" a second time, so e.g. file_completed_action => delete is not re-applied
+        expect(second_observer.listener_for(file_path).calls_history).to_not include(:reading_completed)
+      end
+    end
+
     describe "reading fixtures" do
       let(:directory) { FIXTURE_DIR }
       let(:actions) do
